@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Click Game</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+color:white;
+overflow:hidden;
+
+background:
+radial-gradient(circle at 20% 30%, #0a1a40, transparent 40%),
+radial-gradient(circle at 80% 70%, #001133, transparent 40%),
+linear-gradient(160deg,#020617,#050b25,#020617);
+}
+
+#points{
+position:absolute;
+top:40px;
+width:100%;
+text-align:center;
+font-size:48px;
+font-weight:bold;
+color:#7df9ff;
+text-shadow:0 0 20px #00f0ff;
+}
+
+/* MENU */
+#menuButtons{
+position:absolute;
+left:20px;
+top:120px;
+display:flex;
+flex-direction:column;
+gap:15px;
+}
+
+.menuBtn{
+background:black;
+border:none;
+color:white;
+padding:18px 28px;
+border-radius:15px;
+font-size:20px;
+box-shadow:0 0 15px #4f46e5;
+cursor:pointer;
+}
+
+/* CLICK */
+#clickBtn{
+position:absolute;
+top:60%;
+left:60%;
+transform:translate(-50%,-50%);
+width:220px;
+height:220px;
+border-radius:50%;
+border:none;
+font-size:30px;
+color:white;
+cursor:pointer;
+box-shadow:0 0 40px #2563eb;
+background:linear-gradient(45deg,#2563eb,#06b6d4);
+}
+
+/* PANELS */
+.panel{
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:#000000ee;
+display:none;
+flex-direction:column;
+align-items:center;
+overflow:auto;
+padding:20px;
+}
+
+.card{
+background:#111;
+padding:15px;
+margin:10px;
+border-radius:10px;
+width:260px;
+box-shadow:0 0 10px #00f0ff;
+}
+
+.buyBtn{
+background:#2563eb;
+border:none;
+color:white;
+padding:8px;
+border-radius:8px;
+margin-top:5px;
+cursor:pointer;
+}
+
+.back{
+position:absolute;
+left:15px;
+top:15px;
+font-size:30px;
+cursor:pointer;
+}
+
+.lock{
+color:#ffcc00;
+font-weight:bold;
+margin-top:5px;
+}
+
+/* FLOAT */
+.float{
+position:absolute;
+font-weight:bold;
+pointer-events:none;
+animation:rise 1s forwards;
+}
+
+@keyframes rise{
+0%{opacity:1;transform:translateY(0)}
+100%{opacity:0;transform:translateY(-120px)}
+}
+
+</style>
+</head>
+<body>
+
+<div id="points">0</div>
+
+<div id="menuButtons">
+<button class="menuBtn" onclick="openPanel('upgrades')">Upgrades</button>
+<button class="menuBtn" onclick="openPanel('skins')">Botões</button>
+<button class="menuBtn" onclick="openPanel('rebirth')">Rebirth</button>
+</div>
+
+<button id="clickBtn">CLICK</button>
+
+<!-- UPGRADES -->
+<div id="upgrades" class="panel">
+<div class="back" onclick="closePanels()">←</div>
+<h2>Upgrades</h2>
+<div id="upgradeList"></div>
+</div>
+
+<!-- SKINS -->
+<div id="skins" class="panel">
+<div class="back" onclick="closePanels()">←</div>
+<h2>Botões</h2>
+<div id="skinsList"></div>
+</div>
+
+<!-- REBIRTH -->
+<div id="rebirth" class="panel">
+<div class="back" onclick="closePanels()">←</div>
+<h2>Rebirth</h2>
+<div class="card">
+<p>Rebirths: <span id="rebirthCount">0</span></p>
+<button class="buyBtn" onclick="rebirth()">Fazer Rebirth (10K)</button>
+</div>
+</div>
+
+<script>
+let data={
+points:0,
+rebirth:0,
+clickLevel:1,
+autoLevel:0,
+multiLevel:1,
+skin:"blue"
+}
+
+/* SAVE */
+function save(){
+localStorage.setItem("clickGame",JSON.stringify(data))
+}
+
+/* LOAD */
+function load(){
+let s=localStorage.getItem("clickGame")
+if(!s) return
+try{
+let o=JSON.parse(s)
+data.points=Number(o.points)||0
+data.rebirth=Number(o.rebirth)||0
+data.clickLevel=Number(o.clickLevel)||1
+data.autoLevel=Number(o.autoLevel)||0
+data.multiLevel=Number(o.multiLevel)||1
+data.skin=o.skin||"blue"
+}catch{
+localStorage.clear()
+}
+}
+load()
+
+/* FORMAT */
+function format(n){
+if(n<1000) return Math.floor(n)
+let u=["K","M","B","T","Qa","Qi","Sx","Sp"]
+let i=-1
+while(n>=1000){
+n/=1000
+i++
+}
+return n.toFixed(1)+u[i]
+}
+
+/* FLOAT */
+function floatText(x,y,text,color){
+let el=document.createElement("div")
+el.className="float"
+el.style.left=x+"px"
+el.style.top=y+"px"
+el.style.color=color
+el.innerText=text
+document.body.appendChild(el)
+setTimeout(()=>el.remove(),1000)
+}
+
+/* CLICK */
+let btn=document.getElementById("clickBtn")
+
+btn.onclick=e=>{
+let gain=data.clickLevel*data.multiLevel
+data.points+=gain
+
+let rect=btn.getBoundingClientRect()
+let x=rect.left+Math.random()*rect.width
+let y=rect.top+Math.random()*rect.height
+
+floatText(x,y,"+"+gain,"#7df9ff")
+
+update()
+save()
+}
+
+/* AUTO */
+setInterval(()=>{
+if(data.autoLevel>0){
+let gain=data.autoLevel*data.multiLevel
+data.points+=gain
+update()
+save()
+}
+},1000)
+
+/* UPDATE */
+function update(){
+document.getElementById("points").innerText=format(data.points)
+document.getElementById("rebirthCount").innerText=data.rebirth
+}
+
+/* PANELS */
+function openPanel(id){
+document.querySelectorAll(".panel").forEach(p=>p.style.display="none")
+document.getElementById(id).style.display="flex"
+}
+
+function closePanels(){
+document.querySelectorAll(".panel").forEach(p=>p.style.display="none")
+}
+
+/* COST */
+function cost(base,level){
+return Math.floor(base*Math.pow(1.6,level))
+}
+
+/* UPGRADES */
+function createUpgrades(){
+
+let list=document.getElementById("upgradeList")
+list.innerHTML=""
+
+let upgrades=[
+{
+name:"Click Power",
+level:data.clickLevel,
+base:10,
+buy:()=>data.clickLevel++,
+lock:false
+},
+{
+name:"Auto Click",
+level:data.autoLevel,
+base:50,
+buy:()=>data.autoLevel++,
+lock:false
+},
+{
+name:"Multiplicador",
+level:data.multiLevel,
+base:200,
+buy:()=>data.multiLevel++,
+lock:true
+}
+]
+
+upgrades.forEach(u=>{
+
+let price=cost(u.base,u.level)
+
+let card=document.createElement("div")
+card.className="card"
+
+let locked = u.lock && data.rebirth < 10
+
+card.innerHTML=`
+<h3>${u.name}</h3>
+<p>Nível: ${u.level}</p>
+<p>Preço: ${format(price)}</p>
+${locked ? `<div class="lock">🔒 10 Rebirths</div>` : ``}
+<button class="buyBtn">${locked ? "Bloqueado" : "Comprar"}</button>
+`
+
+card.querySelector("button").onclick=()=>{
+
+if(locked){
+floatText(window.innerWidth/2,200,"Precisa de 10 Rebirths","#ff0000")
+return
+}
+
+if(data.points>=price){
+
+data.points-=price
+u.buy()
+
+floatText(window.innerWidth/2,200,"-"+format(price),"red")
+
+createUpgrades()
+update()
+save()
+
+}
+
+}
+
+list.appendChild(card)
+
+})
+
+}
+
+createUpgrades()
+
+/* SKINS */
+let skins=[
+{id:"blue",color:"linear-gradient(45deg,#2563eb,#06b6d4)",price:0},
+{id:"red",color:"linear-gradient(45deg,#ef4444,#f97316)",price:500},
+{id:"green",color:"linear-gradient(45deg,#22c55e,#4ade80)",price:1000}
+]
+
+function createSkins(){
+
+let list=document.getElementById("skinsList")
+list.innerHTML=""
+
+skins.forEach(s=>{
+
+let card=document.createElement("div")
+card.className="card"
+
+card.innerHTML=`
+<h3>${s.id}</h3>
+<p>Preço: ${format(s.price)}</p>
+<button class="buyBtn">Selecionar</button>
+`
+
+card.querySelector("button").onclick=()=>{
+
+if(data.points>=s.price){
+data.points-=s.price
+data.skin=s.id
+btn.style.background=s.color
+floatText(window.innerWidth/2,200,"-"+format(s.price),"red")
+update()
+save()
+}
+
+}
+
+list.appendChild(card)
+
+})
+
+}
+
+createSkins()
+
+/* APPLY SKIN */
+function applySkin(){
+let s=skins.find(x=>x.id==data.skin)
+if(s) btn.style.background=s.color
+}
+applySkin()
+
+/* REBIRTH */
+function rebirth(){
+
+if(data.points<10000) return
+
+data.points=0
+data.clickLevel=1
+data.autoLevel=0
+data.multiLevel=1
+data.rebirth++
+
+floatText(window.innerWidth/2,200,"REBIRTH!","#ff00ff")
+
+createUpgrades()
+update()
+save()
+}
+
+update()
+
+</script>
+</body>p
+
+</html>
